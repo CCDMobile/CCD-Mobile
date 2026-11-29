@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ================================================================================
-CCD MOBILE INVENTORY MODULE v4.5.16-Supabase
+CCD MOBILE INVENTORY MODULE v4.5.17-Supabase
 FIX-W0 2026-10-04: DEPLOY THIS FILE AS index.html (the PWA, manifest and sw.js load ./index.html).
 ================================================================================
 Pure display terminal backed by Supabase. Desktop CCD-INVENTORY-SYSTEM.html
@@ -89,6 +89,12 @@ v4.5.12 (2026-10-21, S119): an EMPTY room audit cannot be closed as a real one �
       is refused and offers Discard (no item lines); with scans, the question is on the
       page with the NOT-FOUND count first, in red; ✕ Leave (audit stays open).
       Build notes: claude\CCD-S119-Build-Notes-Mobile-v4_5_12.md
+v4.5.17 (2026-11-29, S152): ORDERS AND SHIPPING ON THE PHONE (Paul RRR-10..RRR-12, spec claude\CCD-S151-Mobile-4_5_17-Spec.md).
+  📥 Orders: the waiting orders with the server's preview; ✓ Process only (Yes / No in the card, ccd_order_process_v2, as V2);
+  a held order is red with its reason and no button. 🚚 Shipping: the open Shippo orders, Buy a label (V2 2.10.27's Open Orders
+  code copied by script), Share / Print to Labelife, and the last 30 days with tracking links to the CARRIER's own site (RRR-11).
+  The Highland cow on the PIN screen, the header and the home-screen icons (RRR-1b). Every phone log line carries its item_id.
+  Build notes: claude\CCD-S152-Build-Notes-Mobile-v4_5_17.md
 v4.5.16 (2026-11-16, S139): SIGN-IN AND THE SHARED PIN (Paul, FFF-1..FFF-3). The opening keypad checks the Settings PIN
   held in the database (settings.settings_pin, the one PIN of every CCD tool, 4 to 8 digits, ✓ to submit), still remembered 7 days;
   the hardcoded PIN is gone from the code. ⚙ Settings asks through the app's own PIN box (no browser pop-up), once an hour. With
@@ -134,7 +140,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#6366F1">
     <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="CCD-iPhone-Icon.png">
+    <link rel="apple-touch-icon" href="CCD-Cow-Icon-180.png"><!-- v4.5.17: new file, so the phone takes the new picture -->
 
     <script>/* v3.4.1: remember what kind of sign-in link opened this page, before supabase-js reads and clears it */ try { window.__ccdAuthLinkType = ((location.hash || "").match(/[#&]type=(invite|recovery)(&|$)/) || [])[1] || null; } catch (e) { window.__ccdAuthLinkType = null; }</script><!-- v4.5.16: copied from Command Center v3.4.1 -->
     <!-- Supabase CDN -->
@@ -454,6 +460,59 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
         .badge-wayfair    { background: #FEF9C3; color: #854D0E; }
         .badge-treasuremarts { background: #DCFCE7; color: #14532D; }
         .badge-crazychicks { background: #FCE7F3; color: #9D174D; }
+        /* v4.5.17 (S152): the cow; Orders and Shipping */
+        .pin-logo .ccd-cow { width: 72px; height: 72px; display: inline-block; }
+        .header-title { display: flex; align-items: center; gap: 8px; }
+        .header-title .ccd-cow { width: 30px; height: 30px; flex: none; }
+        .mo-home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 12px 0; }
+        .mo-home button { background: #fff; border: 2px solid #4F46E5; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.1); padding: 12px; text-align: left; color: #1F2937; min-height: 72px; cursor: pointer; }
+        .mo-home .mo-h1 { font-size: 17px; font-weight: 700; } .mo-home .mo-h2 { font-size: 13px; color: #4B5563; margin-top: 4px; }
+        .mo-body { padding: 0 12px 16px; background: #F3F4F6; }
+        .mo-sub { padding: 10px 4px; font-size: 12px; color: #4B5563; }
+        .mo-cap { padding: 14px 4px 6px; font-size: 12px; font-weight: 600; color: #4B5563; letter-spacing: .04em; }
+        .mo-list { display: flex; flex-direction: column; gap: 12px; }
+        .mo-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.1); padding: 14px; display: flex; flex-direction: column; gap: 8px; border: 2px solid #4F46E5; font-size: 14px; color: #1F2937; text-align: left; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+        .mo-list .mo-card { margin-bottom: 0; }
+        .mo-card-held { border-color: #DC2626; }
+        .mo-tap { cursor: pointer; font: inherit; }
+        .mo-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .mo-num { font-size: 15px; font-weight: 700; word-break: break-all; }
+        .mo-chip { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px; flex: none; }
+        .mo-line { display: flex; gap: 10px; align-items: center; line-height: 1.35; }
+        .mo-photo { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex: none; background: #E5E7EB; }
+        .mo-nophoto { display: flex; align-items: center; justify-content: center; font-size: 10px; color: #4B5563; }
+        .mo-prev { background: #F9FAFB; border-radius: 10px; padding: 10px; font-size: 13px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; }
+        .mo-r { text-align: right; } .mo-b { font-weight: 700; } .mo-muted { color: #4B5563; } .mo-small { font-size: 12px; }
+        .mo-red { color: #B91C1C; } .mo-green { color: #047857; } .mo-amber { color: #B45309; font-weight: 600; } .mo-link { color: #4F46E5; font-weight: 600; }
+        .mo-mono, .mo-track { font-family: ui-monospace, Menlo, monospace; font-size: 12px; } .mo-track { color: #1D4ED8; }
+        .mo-ask { background: #EEF2FF; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .mo-ask-buy { background: #FFFBEB; border: 1px solid #FCD34D; }
+        .mo-btns { display: flex; gap: 10px; }
+        .mo-yes, .mo-no, .mo-go, .mo-share { min-height: 44px; border-radius: 10px; font-size: 15px; cursor: pointer; }
+        .mo-yes { flex: 1; border: none; background: #10B981; color: #fff; font-weight: 700; } .mo-yes:disabled { background: #9CA3AF; }
+        .mo-no { flex: 1; border: 1px solid #D1D5DB; background: #fff; color: #1F2937; }
+        .mo-go { width: 100%; border: 2px solid #10B981; background: #ECFDF5; color: #047857; font-weight: 700; }
+        .mo-share { width: 100%; min-height: 52px; border: none; background: #4F46E5; color: #fff; font-weight: 700; font-size: 16px; }
+        .mo-wide { width: 100%; }
+        .mo-held { background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 10px; padding: 10px; font-size: 13px; color: #7F1D1D; }
+        .mo-held ul { margin: 4px 0 0 18px; padding: 0; }
+        .mo-err { background: #FEF2F2; border-radius: 10px; padding: 10px; font-size: 13px; color: #991B1B; margin: 8px 0; }
+        .mo-done { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 14px; padding: 12px; font-size: 14px; color: #065F46; line-height: 1.45; margin-bottom: 10px; }
+        .mo-empty { padding: 24px; text-align: center; color: #4B5563; font-size: 14px; }
+        .mo-rate { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid #E5E7EB; font-size: 14px; }
+        .mo-rate span { flex: 1; }
+        .mo-pkg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; font-size: 12px; }
+        .mo-pkg input { width: 100%; box-sizing: border-box; min-height: 40px; font-size: 16px; border: 1px solid #D1D5DB; border-radius: 8px; padding: 4px; }
+        .mo-pkg button { grid-column: 1 / -1; }
+        .mo-ack { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #92400E; }
+        .mo-hist { display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+        .mo-hrow { padding: 10px 12px; border-top: 1px solid #E5E7EB; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+        .mo-hrow:first-child { border-top: none; }
+        .mo-center { align-items: center; text-align: center; }
+        .mo-label { width: 200px; height: 300px; border: 1px solid #9CA3AF; border-radius: 4px; background: #fff; }
+        .mo-head { background: #4F46E5 !important; color: #fff; border-radius: 16px 16px 0 0; }
+        .mo-head .modal-title, .mo-head .modal-close, .mo-head .mo-hbtn { color: #fff; }
+        .mo-hbtn { background: rgba(255,255,255,.18); border: none; border-radius: 22px; min-width: 44px; min-height: 44px; font-size: 15px; cursor: pointer; white-space: nowrap; padding: 0 10px; }
         .quick-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 12px 0; }
         .quick-btn { border: none; border-radius: 12px; padding: 10px 4px; font-size: 12px; font-weight: 600; color: white; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.1; }
         .quick-btn span:first-child { font-size: 20px; }
@@ -612,7 +671,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
 <body>
     <!-- PIN Screen -->
     <div class="pin-screen" id="pinScreen">
-        <div class="pin-logo">🐮</div>
+        <div class="pin-logo"><img class="ccd-cow" src="data:image/png;base64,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" alt="CCD"></div><!-- v4.5.17: the Highland cow -->
         <div class="pin-title">CCD Mobile Inventory</div>
         <div class="pin-hint" id="pinHint">Enter the Settings PIN, then ✓</div><!-- v4.5.16 -->
         <div class="pin-input-container">
@@ -642,7 +701,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
     <div class="app-container" id="appContainer">
         <div class="header">
             <div class="header-top">
-                <div class="header-title">🐮 CCD Inventory</div>
+                <div class="header-title"><img class="ccd-cow" src="data:image/png;base64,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" alt="CCD"> CCD Inventory</div><!-- v4.5.17 -->
                 <div class="header-actions">
                     <button class="ccd-auth-chip" id="ccdAuthChip" type="button"></button><!-- v4.5.16: sign-in (shows only when signed in, or when the flag is offered / required) -->
                     <button class="header-btn" onclick="openSettingsWithPin()" title="Settings (PIN)">⚙️</button>
@@ -661,6 +720,11 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
             <button class="offline-banner-dismiss" onclick="document.getElementById('offlineBanner').classList.remove('visible')" title="Dismiss">×</button>
         </div>
 
+        <!-- v4.5.17 (S152): Orders and Shipping on the phone (RRR-10) -->
+        <div class="mo-home" id="moHome">
+            <button type="button" id="homeOrdersBtn" onclick="showOrdersPhone()"><div class="mo-h1">📥 Orders</div><div class="mo-h2" id="homeOrdersLbl">—</div></button>
+            <button type="button" id="homeShipBtn" onclick="showShippingPhone()"><div class="mo-h1">🚚 Shipping</div><div class="mo-h2" id="homeShipLbl">—</div></button>
+        </div>
         <!-- v4.4.1: everyday functions, one tap from the home screen (Paul, S103) -->
         <div class="quick-bar" id="quickBar">
             <button class="quick-btn" style="background:#DB2777;" onclick="showRoomAudit()"><span>🐥</span><span id="homeAuditLbl">Chicks Audit</span></button>
@@ -831,7 +895,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
                 </div>
                 <div class="settings-section">
                     <div class="settings-section-title">Version</div>
-                    <div class="settings-item"><div class="settings-item-label">App Version</div><div class="settings-item-value">v4.5.16 Supabase</div><!-- FIX-W0 2026-10-04 --></div>
+                    <div class="settings-item"><div class="settings-item-label">App Version</div><div class="settings-item-value">v4.5.17 Supabase</div><!-- FIX-W0 2026-10-04 --></div>
                 </div>
             </div>
         </div>
@@ -1038,6 +1102,28 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
 
     <!-- Write-Off Log Modal -->
 
+    <!-- v4.5.17 (S152): 📥 Orders (waiting only, ✓ Process only) and 🚚 Shipping -->
+    <div class="modal" id="mobOrdersModal">
+        <div class="modal-content" style="max-width: 560px; background: #F3F4F6;">
+            <div class="modal-header mo-head">
+                <div class="modal-title">📥 Orders waiting</div>
+                <div style="display:flex;gap:6px;align-items:center;"><button type="button" class="mo-hbtn" aria-label="Refresh" onclick="ordmLoad()">⟳</button>
+                <button class="modal-close" type="button" aria-label="Close" onclick="closeOrdersPhone()">×</button></div>
+            </div>
+            <div class="mo-body" id="mobOrdersBody"></div>
+        </div>
+    </div>
+    <div class="modal" id="mobShipModal">
+        <div class="modal-content" style="max-width: 560px; background: #F3F4F6;">
+            <div class="modal-header mo-head">
+                <div style="display:flex;gap:6px;align-items:center;min-width:0;"><button type="button" class="mo-hbtn" id="mobShipBack" onclick="mshBack()" style="display:none;">‹ Back</button>
+                <div class="modal-title" id="mobShipTitle">🚚 Shipping</div></div>
+                <div style="display:flex;gap:6px;align-items:center;"><button type="button" class="mo-hbtn" aria-label="Refresh" onclick="mshBack();mshLoad()">⟳</button>
+                <button class="modal-close" type="button" aria-label="Close" onclick="closeShippingPhone()">×</button></div>
+            </div>
+            <div class="mo-body" id="mobShipBody"></div>
+        </div>
+    </div>
     <!-- v4.5.14 (S123): every item with an OPEN Crazy Chicks to-do -->
     <div class="modal" id="ccTodoModal" onclick="if (event.target === event.currentTarget) closeCcTodoList()">
         <div class="modal-content" style="max-width: 560px;">
@@ -1130,7 +1216,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
 
     <script>
         // ============================================================================
-        // CCD MOBILE v4.5.16 — SUPABASE EDITION (TOOL_VERSION below)   // FIX-W0 2026-10-04
+        // CCD MOBILE v4.5.17 — SUPABASE EDITION (TOOL_VERSION below)   // FIX-W0 2026-10-04
         // Pure display terminal. Desktop is the calculation engine.
         // Mobile reads stored values. Mobile never calculates prices.
         // ============================================================================
@@ -1153,7 +1239,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
         // Crazy Chicks is a ROOM (Paul, S103). On screen it is "Crazy Chicks" or
         // "Chicks" — never "CC" (L-5).
         // ============================================================================
-        const TOOL_VERSION = '4.5.16';   // S139 (4.5.15: S134)   // FIX-W0 2026-10-04: version bump (registered as settings.tool_versions.mobile)
+        const TOOL_VERSION = '4.5.17';   // S152 (4.5.16: S139)   // FIX-W0 2026-10-04: version bump (registered as settings.tool_versions.mobile)
         const DEVICE_LABEL = 'Mobile-v' + TOOL_VERSION;
         const ROOM = 'crazychicks';
         const ROOM_LABEL = 'Crazy Chicks';
@@ -1820,13 +1906,14 @@ async function registerToolVersion(client, toolKey, toolVersion) {
         async function logActivity(category, action, channel, summary, details = {}, sku = null) {
             if (!sbClient) return;
             try {
+                const item_id = await ccdLogItemId(details, sku);   // v4.5.17 (S151 F-4): V2's rule, copied by script
                 const { error } = await sbClient.from('activity_log').insert({
                     category: category || 'mobile',
                     action:   action   || '',
                     channel:  channel  || 'system',
                     summary:  summary  || '',
-                    details:  { ...(details && typeof details === 'object' ? details : {}), source: 'mobile_pwa', tool_version: TOOL_VERSION },
-                    sku,
+                    details:  { ...ccdLogScrub(details && typeof details === 'object' ? details : {}), source: 'mobile_pwa', tool_version: TOOL_VERSION },
+                    sku, item_id,
                     device:    DEVICE_LABEL,
                     user_name: mobWho() || 'Mobile'   // v4.5.16: the signed-in person
                 });
@@ -5239,6 +5326,907 @@ function ccdPinNotice(state) {
     if (state === 'saved') showSettings();
 }
 /* ═══ end v4.5.16 sign-in ═══ */
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   v4.5.17 (S152) — ORDERS AND SHIPPING ON THE PHONE (spec claude\CCD-S151-Mobile-4_5_17-Spec.md, approved by Paul 11-29 13:37;
+   mockup FNMJsHEAmaCQUaDHj6LFnJ; RRR-10..RRR-12).
+   📥 Orders: the waiting orders only, each with the SERVER's preview (ccd_order_preview — the phone does no stock arithmetic),
+      ✓ Process only (Yes / No in the card), which calls ccd_order_process_v2 exactly as V2 does. A held order: red, the reason,
+      no button. Refresh every 2 minutes while open.
+   🚚 Shipping: the open Shippo orders (shippo-proxy listOpenOrders), Buy a label with V2 2.10.27's Open Orders code COPIED BY
+      SCRIPT (below, marked), a Yes / No naming the service and the price, Share / Print (the iPhone share sheet → Labelife),
+      and the last 30 days of labels with tracking links to the CARRIER's own site (RRR-11).
+   Every edge call goes with the signed-in session (Bearer) — never a key, never a key in the address (K4).
+   No browser pop-ups (CC-1); no localStorage for orders, sales or stock (LL-6).
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+// ═══ COPIED BY SCRIPT from V2 2.10.27 (33097bfa…) by claude\CCD-S152-build_mobile_v4_5_17.py — REG S98-03: re-copy, never retype ═══
+// ── V2: errtext ──
+const CCD_ERR_TEXT = [
+  ['CCD-COST-SPLIT', 'The piece costs do not add up to the invoice cost. They must match to the cent.'],
+  ['CCD-SPLIT', 'The quantities do not add up to the units being broken out.'],
+  ['CCD-SKU-EXISTS', 'That SKU is already in use by another item.'],
+  ['CCD-PARENT-WIRED', 'This item is already listed on a channel (or holds channel or room stock). Listed items are converted later, one at a time — not with this wizard.'],
+  ['CCD-COMPOSITE-NO-STOCK', 'A Set or bundle has no stock of its own. Change its pieces instead, or sell it through Sell.'],
+  ['CCD-COMPOSITE-CAP', 'That channel quantity is more than the pieces can make right now.'],
+  ['CCD-COMPOSITE-SHORT', 'There are not enough pieces to sell that many.'],
+  ['CCD-COMPONENT-IN-USE', 'This item is part of an active Set or bundle. Retire that Set or bundle first.'],
+  ['CCD-NO-DELETE', 'Family members, Sets and bundles are retired, never deleted.'],
+  ['CCD-REDEFINE', 'The recipe could not be changed.'],   // v2.9.99 (ccd_composite_set_recipe; CCD-RECIPE below is the guard's own code)
+  ['CCD-RECIPE-ENGINE-ONLY', 'Set and bundle recipes can only be changed through the Family tab.'],
+  ['CCD-RECIPE', 'That item cannot be part of this Set or bundle.'],
+  ['CCD-ROLE-ENGINE-ONLY', 'Family roles can only be changed through the Family tab.'],
+  ['CCD-OVERRIDE-PROTECTED', 'The wizard tried to set a field only the engine may set.'],
+  ['CCD-HOLDBACK', 'The hold-back could not be changed.'],
+  ['CCD-REVERSE-ORDER', 'This order could not be reversed.'],   // v2.10.4 (ccd_reverse_order, CX-01)
+  ['CCD-REVERSE', 'That sale cannot be reversed.'],
+  ['CCD-BREAKOUT', 'The parent does not have that many unassigned units.'],
+  ['CCD-ROLLBACK', 'That roll-back is not possible.'],
+  ['CCD-DEFINE', 'The Set or bundle could not be created.'],
+  ['CCD-SELL', 'This Set or bundle cannot be sold that way.'],
+  ['CCD-SHORT', 'A piece does not have enough stock for that.'],
+  ['CCD-MOVE', 'Only single items and pieces hold stock.'],
+  ['CCD-FAMILY', 'The family could not be created.'],
+  ['items_parent_not_sellable', 'A parent can never be listed on a channel or hold channel stock.'],
+  ['items_composite_online_only', 'Sets and bundles are Etsy and Wix only — never Wayfair or the Crazy Chicks room.'],
+  ['items_hold_back_check', 'Hold-back can only be 0 or 1.']
+];
+function ccdFriendlyError(msg) {
+  const m = String(msg || '');
+  for (const [code, text] of CCD_ERR_TEXT) {
+    if (m.indexOf(code) !== -1) return text + '  (' + m.replace(/^[A-Z0-9-]+:\s*/, '') + ')';
+  }
+  return m;
+}
+async function ccdRpc(fn, args) {
+  const { data, error } = await mobSb().rpc(fn, args);
+  if (error) throw new Error(ccdFriendlyError(error.message));
+  return data;
+}
+
+// ── V2: signin ──
+const CCD_HDR = {};
+function ccdHdrBase(url) { return String(url || '').split('?')[0].replace(/\/+$/, ''); }
+function ccdKeyInHeader(url) {
+  const base = ccdHdrBase(url);
+  if (!/^https:\/\/[A-Za-z0-9.-]+\/functions\/v1\/[A-Za-z0-9_-]+$/.test(base)) return Promise.resolve(false);
+  const c = CCD_HDR[base];
+  if (c && c.p) return c.p;
+  if (c && (c.ok || Date.now() - c.at < 300000)) return Promise.resolve(c.ok);
+  const p = (async () => {
+    let ok = false, sig = false;
+    try {
+      const ctrl = new AbortController(); const t = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 8000);
+      try { const r = await fetch(base + '?action=__selfcheck', { signal: ctrl.signal }); const j = await r.json(); ok = !!(j && j.success === true && j.header_key === true); sig = ok && j.signin_auth === true; }
+      finally { clearTimeout(t); }
+    } catch (e) { ok = false; sig = false; }
+    CCD_HDR[base] = { ok, sig, at: Date.now() };
+    return ok;
+  })();
+  CCD_HDR[base] = { ok: false, at: Date.now(), p };
+  return p;
+}
+// v2.10.26 (S149, Phase B of the Vault design EQhoCSn97QU375kLEVFJ3t): A PROXY WHOSE __selfcheck ALSO SAYS signin_auth (the S149
+// sign-in layer) gets the signed-in person's Supabase session as Authorization: Bearer — the CCD key is not sent at all. No sign-in
+// (or a session about to expire), a proxy that does not say so, or a failed check = exactly as 2.10.25 (x-ccd-key, else the address).
+// The proxy checks the session with Supabase Auth itself (Paul or Mary only). The JSONP fallback is unchanged (it cannot send a header).
+async function ccdSigninToken() {   // the live session's access token, or '' (never a token within 30 s of its expiry)
+  try {
+    const _c = mobSb(); if (!_c || !_c.auth || typeof _c.auth.getSession !== 'function') return '';
+    const { data } = await _c.auth.getSession(); const s = data && data.session;
+    if (!s || !s.access_token) return '';
+    if (s.expires_at && s.expires_at * 1000 < Date.now() + 30000) return '';
+    return String(s.access_token);
+  } catch (e) { return ''; }
+}
+async function ccdSigninAuth(url) {   // the proxy says header_key AND signin_auth (asked by the same one __selfcheck)
+  if (!(await ccdKeyInHeader(url))) return false;
+  const c = CCD_HDR[ccdHdrBase(url)];
+  return !!(c && c.sig);
+}
+// v2.10.27 (S150, step 2 of XvYK5WodEMMgcioaZcqnnB): V2 NEVER SENDS THE CCD KEY. A Supabase function that says signin_auth gets the
+// signed-in person's session (Bearer); with no live session after ONE auth.refreshSession(), nothing is sent. An Apps Script address
+// (the way back) needs the key, which V2 no longer holds: nothing is sent, and it says so. Every caller's key argument is dropped here.
+const CCD_SIGNIN_MSG = 'Your sign-in has run out. Sign in again (🔑 at the top), then try again. Nothing was sent.';
+const CCD_FN_RE = /^https:\/\/[A-Za-z0-9.-]+\/functions\/v1\/[A-Za-z0-9_-]+$/;
+function ccdIsFnUrl(url) { return CCD_FN_RE.test(ccdHdrBase(url)); }
+function ccdKeyErr(code, msg) { const e = new Error(msg); e.code = code; e.ccdNoSend = true; return e; }
+async function ccdSessionToken() {   // the live session's token; ONE refresh when it is missing or about to expire
+  let t = await ccdSigninToken();
+  if (t) return t;
+  try { const _c = mobSb(); if (_c && _c.auth && typeof _c.auth.refreshSession === 'function') await _c.auth.refreshSession(); } catch (e) {}
+  return await ccdSigninToken();
+}
+async function ccdProxyFetchArgs(url, params) {   // the fetch attempt's address and options — throws (nothing sent) when it cannot sign in
+  const p = Object.assign({}, params || {}), init = {};
+  delete p.key;
+  if (!ccdIsFnUrl(url)) throw ccdKeyErr('CCD_NEEDS_KEY', 'This proxy address is an Apps Script (the old way back). It needs the CCD key, which the phone never holds. Nothing was sent.');
+  if (!(await ccdSigninAuth(url))) throw ccdKeyErr('CCD_NO_SIGNIN_LAYER', 'This proxy did not confirm that it takes the sign-in (its __selfcheck). Nothing was sent — try again in a minute.');
+  const tok = await ccdSessionToken();
+  if (!tok) throw ccdKeyErr('CCD_SIGNIN', CCD_SIGNIN_MSG);
+  init.headers = { authorization: 'Bearer ' + tok };
+  const qs = Object.entries(p).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+  return { url: url + (url.includes('?') ? '&' : '?') + qs, init, header: true, signin: true };
+}
+
+// ── V2: fetch ──
+async function fetchOrJsonp(url, params = {}) {   // v2.10.27 (S150 F-4): never JSONP — one retry of the fetch, then the error
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    let a;
+    try { a = await ccdProxyFetchArgs(url, params); } catch (e) { throw e; }   // cannot sign in / Apps Script: nothing sent, no retry
+    try {
+      const resp = await fetch(a.url, a.init);
+      return await resp.json();
+    } catch (e) {
+      lastErr = e;
+      console.log('Fetch failed (attempt ' + attempt + '):', e.message);
+      if (attempt < 2) await new Promise(r => setTimeout(r, 1200));
+    }
+  }
+  throw new Error('No answer from the proxy (' + (lastErr && lastErr.message || 'fetch failed') + '). Nothing else was tried.');
+}
+
+// ── V2: rates ──
+const SHIPPING_SERVICES = [
+  { id:'ups_ground', carrier:'ups', match:'ground', exclude:'saver', label:'UPS Ground' },
+  { id:'ups_ground_saver', carrier:'ups', match:'ground saver', label:'UPS Ground Saver' },
+  { id:'usps_ground_advantage', carrier:'usps', match:'ground advantage', label:'USPS Ground Advantage' },
+  { id:'usps_priority', carrier:'usps', match:'priority', exclude:'express', label:'USPS Priority Mail' },
+  { id:'fedex_ground', carrier:'fedex', match:'ground', exclude:'economy', label:'FedEx Ground' },
+  { id:'fedex_home', carrier:'fedex', match:'home delivery', label:'FedEx Home Delivery' },
+];
+
+// Defaults (used until settings loaded)
+const DEFAULT_OB_SERVICES = ['ups_ground','usps_ground_advantage'];
+const DEFAULT_SHIPTO_SERVICES = ['ups_ground','usps_ground_advantage','usps_priority','fedex_ground'];
+
+function filterRates(rates, serviceIds) {
+  const defs = SHIPPING_SERVICES.filter(s => serviceIds.includes(s.id));
+  return rates.filter(r => {
+    const svc = (r.service || '').toLowerCase();
+    const prov = (r.provider || '').toLowerCase();
+    return defs.some(d => {
+      if (!prov.includes(d.carrier)) return false;
+      if (!svc.includes(d.match)) return false;
+      if (d.exclude && svc.includes(d.exclude)) return false;
+      return true;
+    });
+  });
+}
+
+// ── V2: oo ──
+const OO_CFG = {
+  daysBack: 45,               // Shippo orders placed in the last N days
+  rateTolerance: 1.00,        // keep last time's service unless another is cheaper by more than this
+  rateMaxAgeMs: 10 * 60000,   // rates older than this are fetched again before buying
+  priceJumpStop: 0.50,        // ...and if the price moved by more than this, the order goes back to Review
+  dominantShare: 0.60,        // a box used on at least this share of an item's labels is its usual box
+  wixLeadDaysDefault: 3,      // business days, only when no Etsy order shows Etsy's current lead time
+  concurrency: 3,
+  pdfLib: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'
+};
+const OO = { orders: [], loading: false, err: '', filter: 'all', search: '', open: {}, sel: {}, busy: false,
+  items: {}, usual: {}, iupOk: null, hist: {}, labelledNums: {}, sales: {}, pending: {}, templates: [],
+  wixLead: null, wixLeadSource: '', loadedAt: null, statusMsg: '', statusKind: '', typed: {},
+  hidden: {}, hiddenOk: null, showHidden: false, hideAsk: null };   // v2.10.20: rows hidden in V2 (public.shippo_order_hidden, OH-01)
+
+function ooProxy() { return { url: MSH.urls.shippo || '', key: '' }; }   // Mobile: the address from settings.proxy_urls; never a key
+function ooR2(v) { return Math.round(pf(v) * 100) / 100; }
+function ooMoney(v) { return '$' + pf(v).toFixed(2); }
+function ooChannel(o) {
+  const a = (o.shopApp || '').toLowerCase();
+  if (a.indexOf('etsy') !== -1) return 'etsy';
+  if (a.indexOf('wix') !== -1) return 'wix';
+  return a || 'other';
+}
+function ooNum(o) { return String(o.orderNumber || '').replace(/^#/, '').trim(); }
+function ooById(id) { return OO.orders.find(o => o.objectId === id) || null; }
+async function ooPool(list, n, fn) {
+  let i = 0;
+  const run = async () => { while (i < list.length) { const k = i++; try { await fn(list[k], k); } catch (e) { console.warn('[OO] task failed:', e.message); } } };
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, run));
+}
+function ooLocalDay(d) { const x = new Date(d); return new Date(x.getFullYear(), x.getMonth(), x.getDate()); }
+function ooAddBusinessDays(d, n) { const x = ooLocalDay(d); let k = 0; while (k < n) { x.setDate(x.getDate() + 1); const w = x.getDay(); if (w !== 0 && w !== 6) k++; } return x; }
+function ooFmtDay(d) { return d ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' }) : '—'; }
+function ooDaysLeft(d) { return d ? Math.round((ooLocalDay(d) - ooLocalDay(new Date())) / 86400000) : null; }
+
+// (V2's ooLoad is not copied — the phone's mshLoad reads the open orders)
+async function ooEnrich() {
+  const skus = [...new Set(OO.orders.flatMap(o => o.lineItems.map(li => li.sku).filter(Boolean)))];
+  const nums = [...new Set(OO.orders.map(o => o._num).filter(Boolean))];
+  OO.items = {}; OO.usual = {}; OO.hist = {}; OO.labelledNums = {}; OO.sales = {}; OO.pending = {};
+  const chunks = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
+  for (const c of chunks(skus, 100)) {
+    const { data, error } = await mobSb().from('items').select('id,sku,product_name,box_length,box_width,box_height,shipping_weight,is_active,item_role').in('sku', c);
+    if (error) throw error;
+    (data || []).forEach(i => { if (!OO.items[i.sku] || i.is_active) OO.items[i.sku] = i; });
+    const { data: h, error: hErr } = await mobSb().from('shippo_transactions')
+      .select('sku,parcel_length,parcel_width,parcel_height,parcel_weight,carrier,service_name,label_cost,shippo_created_at,delivery_date,first_scan_date,transit_days,tracking_status,label_status,is_hidden,recipient_state')
+      .in('sku', c).order('shippo_created_at', { ascending: false }).limit(2000);
+    if (hErr) throw hErr;
+    (h || []).forEach(t => { (OO.hist[t.sku] = OO.hist[t.sku] || []).push(t); });
+  }
+  const ids = Object.values(OO.items).map(i => i.id);
+  if (ids.length) {
+    const { data: u, error: uErr } = await mobSb().from('item_usual_package').select('*').in('item_id', ids);
+    OO.iupOk = !uErr;
+    (u || []).forEach(x => { OO.usual[x.item_id] = x; });
+  } else if (OO.iupOk === null) {
+    const { error: uErr } = await mobSb().from('item_usual_package').select('item_id').limit(1);
+    OO.iupOk = !uErr;
+  }
+  for (const c of chunks(nums, 100)) {
+    const { data: lab } = await mobSb().from('shippo_transactions').select('order_number_raw,label_status,status').in('order_number_raw', c);
+    (lab || []).forEach(l => { if ((l.label_status || l.status || '') !== 'VOIDED') OO.labelledNums[l.order_number_raw] = true; });
+    const { data: s } = await mobSb().from('sales_history').select('id,sku,order_id,order_number,sale_channel,status,reversed_at,cancelled_at').in('order_number', c);
+    (s || []).forEach(x => { if (!x.reversed_at && !x.cancelled_at && !['reversed', 'cancelled'].includes(x.status || '')) (OO.sales[x.sale_channel + '|' + x.order_number] = OO.sales[x.sale_channel + '|' + x.order_number] || []).push(x); });
+    const { data: p } = await mobSb().from('pending_orders').select('channel,external_order_id,status').in('external_order_id', c).eq('status', 'pending');
+    (p || []).forEach(x => { OO.pending[x.channel + '|' + x.external_order_id] = true; });
+  }
+  if (!OO.templates.length) {
+    try {
+      const px = ooProxy();
+      const t = await fetchOrJsonp(px.url, { action: 'listParcelTemplates', key: px.key });
+      if (t && t.success) OO.templates = (t.templates || []).map(x => Object.assign(x, { weight: (x.weightUnit || 'lb').toLowerCase() === 'oz' ? x.weight / 16 : x.weight }));
+    } catch (e) { /* the names are a convenience */ }
+  }
+  await ooShipBy();
+  await ooHiddenLoad();   // v2.10.20
+  OO.orders.forEach(ooPlan);
+  ooGroupTogether();   // v2.10.3: ship together (same channel, name and address)
+}
+
+// Ship-by: Etsy's own date for the order (getReceipt → transactions[].expected_ship_date, the
+// earliest); else Shippo's line max_ship_time; Wix = placed + the lead Etsy is giving now (the
+// median of the open Etsy orders), else OO_CFG.wixLeadDaysDefault business days, marked "est.".
+async function ooShipBy() {
+  const etsyUrl = MSH.urls.etsy || '';
+  const key = '';   // Mobile: never a key (fetchOrJsonp drops it anyway)
+  const leads = [];
+  const etsy = OO.orders.filter(o => o._ch === 'etsy' && /^\d+$/.test(o._num));
+  if (etsyUrl) {
+    await ooPool(etsy, OO_CFG.concurrency, async o => {
+      const r = await fetchOrJsonp(etsyUrl, { action: 'getReceipt', key, receipt_id: o._num });
+      const rc = r && (r.receipt || r.order);
+      if (!r || !r.success || !rc) return;
+      const ds = (rc.transactions || []).map(t => t.expected_ship_date).filter(x => x > 0);
+      if (ds.length) {
+        const ship = Math.min(...ds);
+        o._shipBy = new Date(ship * 1000); o._shipBySrc = 'Etsy';
+        const placed = rc.create_timestamp || rc.created_timestamp;
+        if (placed > 0) leads.push((ship - placed) / 86400);
+      }
+      if (rc.was_shipped === true) o._etsyShipped = true;
+    });
+  }
+  if (leads.length) { const s = [...leads].sort((a, b) => a - b); OO.wixLead = s[Math.floor(s.length / 2)]; OO.wixLeadSource = 'the lead time on ' + leads.length + ' open Etsy order' + (leads.length === 1 ? '' : 's'); }
+  for (const o of OO.orders) {
+    if (o._shipBy) continue;
+    const mst = (o.lineItems || []).map(li => li.maxShipTime).filter(Boolean).sort()[0];
+    if (mst) { o._shipBy = new Date(mst); o._shipBySrc = 'Shippo'; continue; }
+    const placed = o.placedAt ? new Date(o.placedAt) : new Date();
+    if (OO.wixLead !== null) { const d = ooLocalDay(placed); d.setDate(d.getDate() + Math.round(OO.wixLead)); o._shipBy = d; o._shipBySrc = 'Etsy lead'; }
+    else { o._shipBy = ooAddBusinessDays(placed, OO_CFG.wixLeadDaysDefault); o._shipBySrc = 'est.'; }
+  }
+}
+
+// The package for an order and whether it can go in one click.
+function ooHistPackage(sku) {
+  const rows = (OO.hist[sku] || []).filter(t => !t.is_hidden && (t.label_status || '') !== 'VOIDED' && pf(t.parcel_length) > 0 && pf(t.parcel_weight) > 0);
+  if (!rows.length) return null;
+  const groups = {};
+  rows.forEach(t => {
+    const k = [pf(t.parcel_length), pf(t.parcel_width), pf(t.parcel_height)].map(v => Math.round(v * 4) / 4).join('x') + '|' + Math.round(pf(t.parcel_weight) * 20) / 20;
+    (groups[k] = groups[k] || []).push(t);
+  });
+  const best = Object.values(groups).sort((a, b) => b.length - a.length)[0];
+  const t = best[0];   // the most recent label in the winning group (rows are newest first)
+  return { n: rows.length, top: best.length, dominant: rows.length >= 2 && best.length / rows.length >= OO_CFG.dominantShare,
+    l: pf(t.parcel_length), w: pf(t.parcel_width), h: pf(t.parcel_height), wt: pf(t.parcel_weight) };
+}
+function ooTemplateName(p) {
+  const t = OO.templates.find(x => Math.abs(x.length - p.l) < 0.01 && Math.abs(x.width - p.w) < 0.01 && Math.abs(x.height - p.h) < 0.01 && Math.abs(x.weight - p.wt) < 0.02);
+  return t ? t.name : '';
+}
+function ooLastService(sku) {
+  const t = (OO.hist[sku] || []).find(x => !x.is_hidden && x.carrier && x.service_name);
+  return t ? { provider: String(t.carrier).toUpperCase(), service: t.service_name } : null;
+}
+function ooPlan(o) {
+  const lines = o.lineItems || [];
+  const units = lines.reduce((a, li) => a + (li.quantity || 1), 0);
+  const first = lines[0] || {};
+  const item = OO.items[first.sku] || null;
+  o._item = item; o._units = units; o._why = [];
+  let pkg = null;
+  if (item && OO.usual[item.id]) {
+    const u = OO.usual[item.id];
+    pkg = { src: 'usual', label: 'USUAL PACKAGE', l: pf(u.length_in), w: pf(u.width_in), h: pf(u.height_in), wt: pf(u.weight_lb), name: u.template_name || '' };
+  }
+  const hp = first.sku ? ooHistPackage(first.sku) : null;
+  o._histPkg = hp;
+  if (!pkg && hp && hp.dominant) pkg = { src: 'history', label: 'HISTORY ×' + hp.n, l: hp.l, w: hp.w, h: hp.h, wt: hp.wt, name: '' };
+  if (!pkg && hp) pkg = { src: 'history1', label: 'HISTORY ×' + hp.n + (hp.n > 1 ? ' · mixed' : ''), l: hp.l, w: hp.w, h: hp.h, wt: hp.wt, name: '' };
+  if (!pkg && item && pf(item.box_length) > 0 && pf(item.box_width) > 0 && pf(item.box_height) > 0 && pf(item.shipping_weight) > 0) {
+    pkg = { src: 'v2', label: 'V2 BOX', l: pf(item.box_length), w: pf(item.box_width), h: pf(item.box_height), wt: pf(item.shipping_weight), name: '' };
+  }
+  if (pkg && !pkg.name) pkg.name = ooTemplateName(pkg);
+  o._pkg = pkg;
+  o._v2box = item && pf(item.box_length) > 0 ? { l: pf(item.box_length), w: pf(item.box_width), h: pf(item.box_height), wt: pf(item.shipping_weight) } : null;
+  const sales = OO.sales[o._ch + '|' + o._num] || [];
+  o._sale = sales.find(s => s.sku === first.sku) || sales[0] || null;
+  o._processed = !!o._sale;
+  o._waitingSH = !!OO.pending[o._ch + '|' + o._num];
+  o._labelled = (o.labelCount || 0) > 0 || !!OO.labelledNums[o._num];
+  const a = o.toAddress || {};
+  o._addrOk = !!(a.street1 && a.city && a.state && a.zip && a.country);   // v2.10.1: Shippo's is_complete is FALSE on real store orders with every field present (measured 10-31) — not used
+  o._intl = (a.country || 'US').toUpperCase() !== 'US';
+  if (lines.length !== 1) o._why.push(lines.length + ' different items — check the box');
+  else if (units !== 1) o._why.push(units + ' units — check the box');
+  if (!item) o._why.push('SKU ' + (first.sku || '(none)') + ' is not in V2');
+  if (!pkg) o._why.push('no box size known — type it');
+  else if (pkg.src === 'v2') o._why.push('first time shipped — check the V2 box');
+  else if (pkg.src === 'history1') o._why.push(hp.n === 1 ? 'shipped once before — check the box' : 'no one box used most of the time');
+  if (!o._processed) o._why.push(o._waitingSH ? 'waiting in Sync Hub — process it first' : 'not found in Sync Hub yet');
+  if (o._labelled) o._why.push('already has a label');
+  if (o._etsyShipped) o._why.push('Etsy already says shipped');
+  if (!o._addrOk) o._why.push('part of the address is missing');
+  if (o._intl) o._why.push('international — check customs');
+  o._ready = o._why.length === 0;
+  o._insure = o._insure || false;
+}
+
+// ─── Rates ────────────────────────────────────────────────────────────────────────────────
+function ooPickRate(o, rates) {
+  if (!rates || !rates.length) return null;
+  const cheapest = rates[0];
+  const last = o.lineItems[0] && ooLastService(o.lineItems[0].sku);
+  if (last) {
+    const same = rates.find(r => String(r.provider).toUpperCase() === last.provider && r.service === last.service);
+    if (same && same.amount <= cheapest.amount + OO_CFG.rateTolerance) return Object.assign({ why: 'same as last time' + (same === cheapest ? ' · cheapest' : '') }, same);
+  }
+  return Object.assign({ why: 'cheapest' + (last ? ' (last time: ' + last.provider + ' ' + last.service + ')' : '') }, cheapest);
+}
+async function ooRate(o) {
+  const px = ooProxy();
+  const p = o._pkg; if (!p) return;
+  o._rating = true; o._rateErr = ''; ooRender();
+  const params = { action: 'getOrderRates', key: px.key, orderId: o.objectId, length: String(p.l), width: String(p.w), height: String(p.h), weight: String(p.wt),
+    metadata: 'Order ' + o._num };
+  if (o._insure) { params.insuranceAmount = String(ooR2(o.totalPrice)); params.insuranceContent = (o.lineItems[0] && o.lineItems[0].title || 'Home decor').substring(0, 90); }
+  try {
+    const r = await fetchOrJsonp(px.url, params);
+    if (r && r.success) {
+      const allRates = r.rates || [];   // v2.10.27 (Paul 11-23): only the services ticked in Settings → Ship-To, as the card's rates
+      o._rates = filterRates(allRates, getShipToFilterIds()); o._ratedAt = Date.now(); o._ratedFor = ooPkgKey(o);
+      const keep = o._rate && o._rates.find(x => x.provider === o._rate.provider && x.service === o._rate.service);
+      o._rate = keep ? Object.assign({ why: o._rate.why }, keep) : ooPickRate(o, o._rates);
+      if (!o._rates.length) o._rateErr = allRates.length ? 'No rate matches the services ticked in Settings → Ship-To (Shippo offered ' + allRates.length + ' others).' : 'Shippo returned no rates for this box.';
+    } else { o._rates = []; o._rate = null; o._rateErr = (r && r.error) || 'No answer from the Shippo proxy'; }
+  } catch (e) { o._rates = []; o._rate = null; o._rateErr = e.message; }
+  o._rating = false; ooRender();
+}
+function ooCanUpdV2(o) { return !!(o && o._item && (o.lineItems || []).length === 1 && o._units === 1 && o._pkg && o._pkg.l > 0 && o._pkg.wt > 0); }
+function ooSameAsV2(o) { const v = o._v2box, p = o._pkg; return !!(v && p && Math.abs(v.l - p.l) < 0.005 && Math.abs(v.w - p.w) < 0.005 && Math.abs(v.h - p.h) < 0.005 && Math.abs((v.wt || 0) - p.wt) < 0.005); }
+function ooSetUpdV2(el) { const o = ooById(el.dataset.oid); if (!o) return; o._updV2 = !!el.checked && ooCanUpdV2(o); ooRender(); }
+function ooV2Text(v) { return v && v.l > 0 ? v.l + '×' + v.w + '×' + v.h + ' · ' + (v.wt || 0) + ' lb' : 'no box'; }
+function ooPkgKey(o) { const p = o._pkg || {}; return [p.l, p.w, p.h, p.wt, o._insure ? 'ins' : ''].join('|'); }
+async function ooAutoRate() {
+  const todo = OO.orders.filter(o => o._pkg && !o._rates && !o._labelled);
+  await ooPool(todo, OO_CFG.concurrency, ooRate);
+}
+
+// ── V2: hidden ──
+async function ooHiddenLoad() {
+  OO.hidden = {};
+  try {
+    const { data, error } = await mobSb().from('shippo_order_hidden').select('shippo_order_id,order_number,reason,hidden_by,hidden_at,unhidden_at,state_at_hide').is('unhidden_at', null);
+    if (error) throw error;
+    (data || []).forEach(h => { OO.hidden[h.shippo_order_id] = h; });
+    OO.hiddenOk = true;
+  } catch (e) { OO.hiddenOk = false; console.warn('[OO] hidden list not read:', e.message); }
+}
+function ooBaseNum(o) { return String(o._num || '').replace(/[\s_-]*\(?\s*copy\s*\d*\s*\)?\s*$/i, '').trim(); }
+function ooShippoMade(o) { return o._ch === 'shippo' || /copy\s*\d*\s*\)?\s*$/i.test(String(o._num || '')); }
+function ooShippoMadeNote(o) {
+  if (!ooShippoMade(o)) return '';
+  const base = ooBaseNum(o);
+  const twin = base && base !== o._num && (OO.orders.some(x => x !== o && x._num === base) || !!OO.labelledNums[base] || Object.keys(OO.sales).some(k => k.split('|')[1] === base));
+  return twin ? 'Made in Shippo — a copy of ' + base + '? Hide it if it was only a rate check.' : 'Made in Shippo, not by a store. Hide it if it was only a rate check.';
+}
+function ooShownAgain(o) { const h = OO.hidden[o.objectId]; if (!h) return false; const was = h.state_at_hide || {};   // only what happened AFTER the hide brings it back
+  return ((o.labelCount || 0) > 0 && !was.labelled) || (!!o._processed && !was.processed && !ooShippoMade(o)); }
+function ooIsHidden(o) { return !!OO.hidden[o.objectId] && !ooShownAgain(o); }
+function ooVisible() { return OO.orders.filter(o => !ooIsHidden(o)); }
+
+// ── V2: buy ──
+async function ooBuy(o, typedSecond) {
+  const px = ooProxy();
+  const line = o.lineItems[0] || {};
+  try {
+    if (!o._rate) return { ok: false, error: 'no rate chosen' };
+    if (!o._ratedAt || Date.now() - o._ratedAt > OO_CFG.rateMaxAgeMs) {
+      const was = o._rate;
+      await ooRate(o);
+      const now = o._rates && o._rates.find(r => r.provider === was.provider && r.service === was.service);
+      if (!now) { OO.open[o.objectId] = true; return { ok: false, error: was.provider + ' ' + was.service + ' is no longer offered — review it' }; }
+      if (Math.abs(now.amount - was.amount) > OO_CFG.priceJumpStop) { o._rate = Object.assign({ why: was.why }, now); OO.open[o.objectId] = true; return { ok: false, error: 'the price moved from ' + ooMoney(was.amount) + ' to ' + ooMoney(now.amount) + ' — review it' }; }
+      o._rate = Object.assign({ why: was.why }, now);
+    }
+    const params = { action: 'purchaseOrderLabel', key: px.key, orderId: o.objectId, rateId: o._rate.objectId, labelType: 'PDF_4x6',
+      metadata: ('Order ' + o._num + ' · ' + (o.lineItems.map(li => li.sku).filter(Boolean).join(', ') || 'no SKU')).substring(0, 100) };
+    if (typedSecond) params.allowSecond = typedSecond;
+    const r = await fetchOrJsonp(px.url, params);
+    if (!r || !r.success) {
+      const err = (r && r.error) || 'No answer from the Shippo proxy — look at the order in Shippo before trying again';
+      await logActivity('shipping', 'SHIPPO_ORDER_LABEL_FAILED', o._ch, `Label NOT bought for order ${o._num}: ${err}`.substring(0, 300),
+        { order_number: o._num, shippo_order: o.objectId, code: (r && r.code) || 'NO_REPLY', rate: o._rate.provider + ' ' + o._rate.service, amount: o._rate.amount, tool: 'Mobile-' + TOOL_VERSION }, line.sku || null);
+      return { ok: false, error: err };
+    }
+    const a = o.toAddress || {};
+    const p = o._pkg || {};
+    const row = {
+      sku: line.sku || null, transaction_id: r.transactionId || null,
+      order_id: o._sale && o._sale.order_id ? o._sale.order_id : (o._ch === 'etsy' ? 'ETSY-' + o._num : null),
+      order_number_raw: o._num, sale_channel: o._ch === 'etsy' || o._ch === 'wix' ? o._ch : null,
+      linked_sale_id: o._sale ? o._sale.id : null, matched_to_sale: !!o._sale,
+      carrier: r.carrier || o._rate.provider, service_name: r.service || o._rate.service,
+      tracking_number: r.trackingNumber || null, label_url: r.labelUrl || null,
+      label_status: r.status || 'SUCCESS', status: r.status || 'SUCCESS', label_cost: ooPartners(o).length ? ooR2(pf(r.amount || o._rate.amount) / (1 + ooPartners(o).length)) : pf(r.amount || o._rate.amount),   // v2.10.3: ship together splits the cost evenly
+      recipient_name: a.name || null, recipient_street: [a.street1, a.street2].filter(Boolean).join(', ') || null,
+      recipient_city: a.city || null, recipient_state: a.state || null, recipient_zip: a.zip || null,
+      recipient_email: a.email || null, recipient_phone: a.phone || null,
+      parcel_length: p.l || null, parcel_width: p.w || null, parcel_height: p.h || null, parcel_weight: p.wt || null,
+      item_description: o.lineItems.map(li => (li.quantity || 1) + ' × ' + (li.title || li.sku)).join('; ').substring(0, 500),
+      shippo_created_at: new Date().toISOString(), synced_at: new Date().toISOString(), label_date: new Date().toISOString(),
+      raw_metadata: params.metadata + (ooPartners(o).length ? ' · SHIP TOGETHER with ' + ooPartners(o).map(p => p._num).join(', ') : '')
+    };
+    const extra = OO.iupOk ? { shippo_order_object_id: o.objectId, insured_amount: o._insure ? ooR2(o.totalPrice) : null } : {};
+    let dbError = '';
+    let { error } = await mobSb().from('shippo_transactions').insert(Object.assign({}, row, extra));
+    if (error && Object.keys(extra).length && /column/i.test(error.message || '')) ({ error } = await mobSb().from('shippo_transactions').insert(row));
+    if (error) dbError = error.message || 'insert failed';
+    let keepMsg = '';
+    if (o._keep && o._item && OO.iupOk && p.l > 0) {
+      const { error: kErr } = await mobSb().from('item_usual_package').upsert({ item_id: o._item.id, length_in: p.l, width_in: p.w, height_in: p.h, weight_lb: p.wt,
+        template_name: p.name || null, source: 'v2', set_by: 'Mobile ' + TOOL_VERSION, set_at: new Date().toISOString() }, { onConflict: 'item_id' });
+      keepMsg = kErr ? ' · usual package NOT saved (' + kErr.message + ')' : ' · usual package saved';
+      if (!kErr) { OO.usual[o._item.id] = { item_id: o._item.id, length_in: p.l, width_in: p.w, height_in: p.h, weight_lb: p.wt, template_name: p.name || null, set_at: new Date().toISOString() };
+        await logActivity('shipping', 'USUAL_PACKAGE_SAVED', 'shippo', `Usual package for ${line.sku}: ${p.l}×${p.w}×${p.h} in · ${p.wt} lb${p.name ? ' (' + p.name + ')' : ''}`, { item_id: o._item.id, l: p.l, w: p.w, h: p.h, wt: p.wt, template: p.name || null, tool: 'Mobile-' + TOOL_VERSION }, line.sku); }
+    }
+    let v2Msg = '';
+    if (o._updV2 && ooCanUpdV2(o) && !ooSameAsV2(o)) {
+      const it = o._item, before = { box_length: it.box_length ?? null, box_width: it.box_width ?? null, box_height: it.box_height ?? null, shipping_weight: it.shipping_weight ?? null };
+      const after = { box_length: p.l, box_width: p.w, box_height: p.h, shipping_weight: p.wt };
+      let q = mobSb().from('items').update(after).eq('id', it.id);
+      Object.keys(before).forEach(k => { q = before[k] === null ? q.is(k, null) : q.eq(k, before[k]); });   // old values in the WHERE
+      const { data: up, error: uErr } = await q.select('id,box_length,box_width,box_height,shipping_weight');
+      const back = (up || [])[0];
+      if (uErr) v2Msg = ' · ⚠ V2 card NOT updated (' + uErr.message + ')';
+      else if (!back) v2Msg = ' · ⚠ V2 card NOT updated (its box or weight changed elsewhere — check the card)';
+      else if (pf(back.box_length) !== p.l || pf(back.box_width) !== p.w || pf(back.box_height) !== p.h || pf(back.shipping_weight) !== p.wt) v2Msg = ' · ⚠ V2 card read back different — check the card';
+      else {
+        v2Msg = ' · V2 card updated';
+        Object.assign(it, after); o._v2box = { l: p.l, w: p.w, h: p.h, wt: p.wt };
+        await logActivity('shipping', 'V2_SHIP_DIMS_UPDATED', 'v2', `${line.sku} box and weight from the label: ${ooV2Text({ l: pf(before.box_length), w: pf(before.box_width), h: pf(before.box_height), wt: pf(before.shipping_weight) })} → ${ooV2Text(o._v2box)}`,
+          { item_id: it.id, before, after, order_number: o._num, tool: 'Mobile-' + TOOL_VERSION }, line.sku);
+      }
+    }
+    await logActivity('shipping', 'SHIPPO_ORDER_LABEL_BOUGHT', o._ch,
+      `Label for order ${o._num} (${line.sku || 'no SKU'}): ${row.carrier} ${row.service_name} ${ooMoney(row.label_cost)}` + (r.linkedToOrder ? ' · Shippo shows the order shipped' : ' · ⚠ Shippo did not show the label on the order') + (dbError ? ' · ⚠ NOT saved in shippo_transactions' : '') + keepMsg + v2Msg,
+      { order_number: o._num, shippo_order: o.objectId, transaction_id: r.transactionId, tracking: r.trackingNumber, carrier: row.carrier, service: row.service_name, cost: row.label_cost,
+        insured: o._insure ? ooR2(o.totalPrice) : 0, package: { l: p.l, w: p.w, h: p.h, wt: p.wt, src: p.src }, linked_to_order: !!r.linkedToOrder, order_status_after: r.orderStatusAfter || '',
+        sale_id: o._sale ? o._sale.id : null, second_label: !!typedSecond, together: ooPartners(o).map(p => p._num), db_error: dbError || null, tool: 'Mobile-' + TOOL_VERSION }, line.sku || null);
+    return { ok: true, amount: pf(r.amount || o._rate.amount), fullCost: pf(r.amount || o._rate.amount), transactionId: r.transactionId, labelUrl: r.labelUrl, linkedToOrder: !!r.linkedToOrder, dbError, v2Msg,
+      trackingNumber: r.trackingNumber || '', carrier: row.carrier, service: row.service_name };   // v2.10.3: + what ship together and the email need
+  } catch (e) {
+    return { ok: false, error: e.message + ' — look at the order in Shippo before trying again' };
+  }
+}
+
+// ── V2: log ──
+const CCD_LOG_PII = /^(ship_?to.*|shipto.*|to_?address|address(_?line)?_?\d?|street\d?|addr\d?|buyer.*|customer(_?(name|email|phone|address))?|recipient_?(name|street|address|email|phone|city|zip)?|e_?mail|phone|full_?name|first_?name|last_?name)$/i;
+function ccdLogScrub(v, depth) {
+  depth = depth || 0;
+  if (depth > 6 || v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map(x => ccdLogScrub(x, depth + 1));
+  const out = {};
+  for (const k of Object.keys(v)) {
+    const x = v[k];
+    if (CCD_LOG_PII.test(k) && x !== null && x !== undefined && typeof x !== 'number' && typeof x !== 'boolean') continue;
+    out[k] = ccdLogScrub(x, depth + 1);
+  }
+  return out;
+}
+async function ccdLogItemId(details, sku) {
+  try {
+    const d = details && typeof details === 'object' ? details : {};
+    const direct = d.item_id ?? d.itemId ?? null;
+    if (direct !== null && direct !== undefined && !isNaN(Number(direct))) return Number(direct);
+    if (!sku) return null;
+    const cur = (typeof currentItem !== 'undefined') ? currentItem : null;   // Mobile
+    if (cur && cur.id && (cur.sku === sku || cur._originalSku === sku)) return cur.id;
+    const hit = ((typeof inventory !== 'undefined' && inventory) || []).find(x => x && x.sku === sku);
+    if (hit) return hit.id;
+    const { data } = await mobSb().from('items').select('id').eq('sku', sku).limit(2);
+    return (data && data.length === 1) ? data[0].id : null;
+  } catch (e) { return null; }
+}
+// ═══ end of the V2 copy ═══
+
+// ─── shared ───────────────────────────────────────────────────────────────────────────────────────────────
+function mobSignedIn() { try { return !!(ccdAuth && ccdAuth.session && ccdAuth.session.user); } catch (e) { return false; } }
+const MOB_SIGNIN_NEEDED = 'Sign in first (🔑 at the top) — orders and labels need your sign-in.';
+function mobChip(ch) {
+    const c = String(ch || '').toLowerCase();
+    const m = { etsy: ['Etsy', '#FFF7ED', '#9A3412'], wix: ['Wix', '#EFF6FF', '#1E40AF'], wayfair: ['Wayfair', '#F5F3FF', '#5B21B6'] }[c] || [c ? c.charAt(0).toUpperCase() + c.slice(1) : '?', '#F3F4F6', '#374151'];
+    return `<span class="mo-chip" style="background:${m[1]};color:${m[2]};">${scanEsc(m[0])}</span>`;
+}
+function mobWhenShort(d) {
+    if (!d) return '';
+    const x = new Date(d); if (isNaN(x)) return '';
+    const today = new Date(); const same = x.toDateString() === today.toDateString();
+    return (same ? 'today ' : x.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }) + ' ') + x.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+// RRR-11: the carrier's OWN tracking page. An unknown carrier gets no link (the number is shown as text).
+function mobTrackUrl(num, carrier) {
+    const t = String(num || '').trim(); if (!t) return '';
+    const c = String(carrier || '').toUpperCase().replace(/[^A-Z]/g, ''), e = encodeURIComponent(t);
+    if (c.indexOf('USPS') === 0) return 'https://tools.usps.com/go/TrackConfirmAction?tLabels=' + e;
+    if (c.indexOf('UPS') === 0) return 'https://www.ups.com/track?tracknum=' + e;
+    if (c.indexOf('FEDEX') === 0) return 'https://www.fedex.com/fedextrack/?trknbr=' + e;
+    if (c.indexOf('DHL') === 0) return 'https://www.dhl.com/us-en/home/tracking.html?tracking-id=' + e;
+    return '';
+}
+function mobTrackHtml(num, carrier) {
+    const u = mobTrackUrl(num, carrier);
+    if (!num) return '—';
+    return u ? `<a class="mo-track" href="${scanEsc(u)}" target="_blank" rel="noopener">${scanEsc(num)}</a>` : `<span class="mo-mono">${scanEsc(num)}</span>`;
+}
+
+// ─── home: the two buttons' counts ────────────────────────────────────────────────────────────────────────
+const MOBH = { at: 0, busy: false };
+async function mobHomeCounts(force) {
+    const oL = document.getElementById('homeOrdersLbl'), sL = document.getElementById('homeShipLbl');
+    if (!oL || !sL || !mobSb()) return;
+    if (!mobSignedIn()) { oL.textContent = 'sign in to see'; sL.textContent = 'sign in to see'; return; }
+    if (MOBH.busy || (!force && Date.now() - MOBH.at < 60000)) return;
+    MOBH.busy = true; MOBH.at = Date.now();
+    try {
+        const { data, error } = await mobSb().from('pending_orders').select('id').eq('status', 'pending');
+        if (error) throw error;
+        let held = 0;
+        for (const r of data || []) { try { const p = await ccdRpc('ccd_order_preview', { p_pending_id: r.id }); if (p && p.held) held++; } catch (e) { /* counted as waiting */ } }
+        oL.textContent = (data || []).length + ' waiting' + (held ? ' · ' + held + ' held' : '');
+    } catch (e) { oL.textContent = 'could not read'; }
+    try {
+        await mshCfg();
+        const r = await fetchOrJsonp(MSH.urls.shippo, { action: 'listOpenOrders', days: String(OO_CFG.daysBack) });
+        if (!r || !r.success) throw new Error((r && r.error) || 'no answer');
+        const os = (r.orders || []).map(o => Object.assign(o, { _num: ooNum(o), _ch: ooChannel(o) }));
+        await ooHiddenLoad();
+        const nums = [...new Set(os.map(o => o._num).filter(Boolean))], lab = {};
+        for (let i = 0; i < nums.length; i += 100) {
+            const { data: l } = await mobSb().from('shippo_transactions').select('order_number_raw,label_status,status').in('order_number_raw', nums.slice(i, i + 100));
+            (l || []).forEach(x => { if ((x.label_status || x.status || '') !== 'VOIDED') lab[x.order_number_raw] = true; });
+        }
+        const n = os.filter(o => !OO.hidden[o.objectId] && !((o.labelCount || 0) > 0) && !lab[o._num]).length;
+        sL.textContent = n + ' need' + (n === 1 ? 's' : '') + ' a label';
+    } catch (e) { sL.textContent = 'could not read'; }
+    MOBH.busy = false;
+}
+
+// ─── 📥 ORDERS (waiting only; ✓ Process only — RRR-10) ────────────────────────────────────────────────────
+const ORDM = { rows: [], prev: {}, imgs: {}, names: {}, armed: null, busy: false, done: [], err: '', at: null, timer: null };
+const ORDM_CH = [['qty', 'Warehouse'], ['etsy', 'Etsy'], ['wix', 'Wix'], ['wayfair', 'Wayfair']];
+async function showOrdersPhone() {
+    document.getElementById('mobOrdersModal').classList.add('active');
+    ORDM.done = [];
+    if (!mobSignedIn()) { ORDM.err = MOB_SIGNIN_NEEDED; ordmRender(); return; }
+    await ordmLoad();
+    if (!ORDM.timer) ORDM.timer = setInterval(() => {
+        const open = document.getElementById('mobOrdersModal').classList.contains('active');
+        if (open && !ORDM.busy && ORDM.armed === null) ordmLoad();
+    }, 120000);
+}
+function closeOrdersPhone() {
+    document.getElementById('mobOrdersModal').classList.remove('active');
+    if (ORDM.timer) { clearInterval(ORDM.timer); ORDM.timer = null; }
+    ORDM.armed = null; mobHomeCounts(true);
+}
+async function ordmLoad() {
+    if (ORDM.busy) return;
+    if (!mobSignedIn()) { ORDM.err = MOB_SIGNIN_NEEDED; ordmRender(); return; }
+    ORDM.busy = true; ORDM.err = ''; ordmRender('Reading the orders…');
+    try {
+        const { data, error } = await mobSb().from('pending_orders').select('id,channel,external_order_id,pulled_at,status,payload').eq('status', 'pending').order('pulled_at', { ascending: true });
+        if (error) throw new Error(error.message || String(error));
+        ORDM.rows = data || []; ORDM.prev = {};
+        for (const r of ORDM.rows) {
+            try { ORDM.prev[r.id] = await ccdRpc('ccd_order_preview', { p_pending_id: r.id }); }
+            catch (e) { ORDM.prev[r.id] = { error: String(e.message || e) }; }
+        }
+        // the photos (item_images rank 1) and names, for the preview's items and the order's own SKUs
+        const ids = new Set(), skus = new Set();
+        for (const r of ORDM.rows) {
+            ((ORDM.prev[r.id] || {}).lines || []).forEach(l => { if (l.item_id) ids.add(Number(l.item_id)); });
+            (((r.payload || {}).items) || []).forEach(li => { if (li.sku) skus.add(String(li.sku)); });
+        }
+        ORDM.names = {};
+        if (skus.size) {
+            const { data: its } = await mobSb().from('items').select('id,sku,product_name,is_active').in('sku', [...skus]);
+            (its || []).forEach(i => { if (!ORDM.names[i.sku] || i.is_active) { ORDM.names[i.sku] = i; ids.add(Number(i.id)); } });
+        }
+        ORDM.imgs = {};
+        if (ids.size) {
+            const { data: im } = await mobSb().from('item_images').select('item_id,url,rank').in('item_id', [...ids]).eq('rank', 1);
+            (im || []).forEach(x => { if (x.url) ORDM.imgs[x.item_id] = x.url; });
+        }
+        ORDM.at = new Date();
+    } catch (e) { ORDM.err = 'Could not read the orders: ' + (e.message || e); }
+    ORDM.busy = false; ordmRender();
+}
+function ordmLineRows(r, p) {
+    const lines = (p.lines || []);
+    if (lines.length) return lines.map(l => ({ id: Number(l.item_id) || null, sku: l.sku || l.sku_in, name: l.product_name || '', qty: l.qty, line: l }));
+    return (((r.payload || {}).items) || []).map(li => { const it = ORDM.names[li.sku]; return { id: it ? it.id : null, sku: li.sku, name: (it && it.product_name) || li.title || '', qty: li.qty, line: null }; });
+}
+function ordmPreviewHtml(r, p, l) {
+    if (!l) return '';
+    if (l.kind && l.kind !== 'single') return '<div class="mo-prev"><div class="mo-muted" style="grid-column:1/-1;">A Set or bundle — its pieces move (see V2 for the pieces).</div></div>';
+    const own = String(r.channel || '').toLowerCase(), b = l.before || {}, a = l.after || {};
+    const pushed = ch => (p.pushes || []).some(x => Number(x.item_id) === Number(l.item_id) && String(x.channel) === ch);
+    return '<div class="mo-prev">' + ORDM_CH.map(([k, name]) => {
+        if (b[k] === undefined) return '';
+        const moved = Number(b[k]) !== Number(a[k]);
+        const val = moved ? `${scanEsc(b[k])} → ${scanEsc(a[k])}` : `${scanEsc(b[k])}`;
+        const tail = k === 'qty' ? '' : (k === own ? ' · no push' : (pushed(k) ? ' · push' : ' · no push'));
+        return `<div class="mo-muted">${name}${k === own ? ' (the order\'s own)' : ''}</div><div class="mo-r${moved ? ' mo-b' : ''}" data-ch="${k}">${val}${tail}</div>`;
+    }).join('') + '</div>';
+}
+function ordmCardHtml(r) {
+    const p = ORDM.prev[r.id] || {}, pl = r.payload || {}, num = pl.orderNumber || r.external_order_id, k = scanEsc(r.id);
+    const held = !!p.held;
+    const items = ordmLineRows(r, p).map(x => {
+        const img = x.id && ORDM.imgs[x.id] ? `<img class="mo-photo" src="${scanEsc(ORDM.imgs[x.id])}" alt="">` : '<div class="mo-photo mo-nophoto">no photo</div>';
+        return `<div class="mo-line">${img}<div><div class="mo-b">${scanEsc(x.sku || '?')} · qty ${scanEsc(x.qty == null ? '?' : x.qty)}</div><div class="mo-muted">${scanEsc(x.name)}</div></div></div>` + ordmPreviewHtml(r, p, x.line);
+    }).join('');
+    let foot = '';
+    if (p.error) foot = `<div class="mo-err">The server could not preview this order: ${scanEsc(p.error)}</div>`;
+    else if (held) foot = `<div class="mo-held"><div class="mo-b">Held — Fix it in V2.</div><ul>${(p.reasons || []).map(x => `<li>${scanEsc(x)}</li>`).join('')}</ul></div>`;
+    else if (p.enabled !== true) foot = '<div class="mo-muted">Server processing is switched off — nothing can be processed from the phone.</div>';
+    else if (ORDM.armed === r.id) foot = `<div class="mo-ask"><div class="mo-b">Process ${scanEsc(num)}?</div><div class="mo-btns">
+        <button type="button" class="mo-yes" data-pid="${k}" onclick="ordmProcess(this.dataset.pid)">Yes, process</button>
+        <button type="button" class="mo-no" onclick="ORDM.armed=null;ordmRender();">No</button></div></div>`;
+    else foot = `<button type="button" class="mo-go" data-pid="${k}" onclick="ORDM.armed=this.dataset.pid;ordmRender();">✓ Process</button>`;
+    return `<div class="mo-card${held ? ' mo-card-held' : ''}" data-pid="${k}">
+      <div class="mo-row"><div class="mo-num">${scanEsc(num)}</div>${mobChip(r.channel)}</div>
+      <div class="mo-muted">${scanEsc(pl.shipToName || pl.buyer || '')} · ordered ${scanEsc(mobWhenShort(pl.date || r.pulled_at))}</div>
+      ${items}${foot}</div>`;
+}
+function ordmRender(status) {
+    const box = document.getElementById('mobOrdersBody'); if (!box) return;
+    const held = ORDM.rows.filter(r => (ORDM.prev[r.id] || {}).held).length;
+    const head = `<div class="mo-sub">${ORDM.rows.length} waiting${held ? ' · ' + held + ' held' : ''}${ORDM.at ? ' · refreshed ' + ORDM.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''} · every 2 min</div>`;
+    const done = ORDM.done.map(d => `<div class="mo-done">${d}</div>`).join('');
+    const err = ORDM.err ? `<div class="mo-err">${scanEsc(ORDM.err)}</div>` : '';
+    const st = status ? `<div class="mo-sub">${scanEsc(status)}</div>` : '';
+    const list = ORDM.rows.length ? ORDM.rows.map(ordmCardHtml).join('') : (ORDM.err || status ? '' : '<div class="mo-empty">No orders waiting.</div>');
+    box.innerHTML = head + st + err + '<div class="mo-list">' + done + list + '</div>';
+}
+async function ordmProcess(pid) {
+    const r = ORDM.rows.find(x => x.id === pid); if (!r || ORDM.busy) return;
+    if (!requireOnline()) return;
+    const num = (r.payload && r.payload.orderNumber) || r.external_order_id;
+    ORDM.busy = true; ORDM.armed = null; ordmRender('Processing ' + num + '…');
+    try {
+        const res = await ccdRpc('ccd_order_process_v2', { p_pending_id: pid, p_actor: (mobWho() || 'Mobile') + ' · Mobile ' + TOOL_VERSION });
+        if (res && res.applied) {
+            const n = Math.max(Number(res.pushes) || 0, Number(res.queued_rows) || 0);
+            const sent = res.push_now === 'sent' ? n + ' push' + (n === 1 ? '' : 'es') + ' sent' : res.push_now === 'not needed' ? 'no pushes needed' : n + ' push' + (n === 1 ? '' : 'es') + ' queued (' + scanEsc(res.push_now) + ')';
+            ORDM.done.unshift(`✓ <b>${scanEsc(res.order_id || num)}</b> processed · ${sent}`);
+        } else ORDM.done.unshift(`<span class="mo-red">Not processed — held: ${scanEsc(((res && res.reasons) || []).join('; '))}</span>`);
+    } catch (e) { ORDM.done.unshift(`<span class="mo-red">${scanEsc(num)} not processed: ${scanEsc(e.message || e)}</span>`); }
+    ORDM.busy = false;
+    await ordmLoad();
+}
+
+// ─── 🚚 SHIPPING ──────────────────────────────────────────────────────────────────────────────────────────
+const MSH = { urls: {}, filters: null, cfgAt: 0, view: 'list', cur: null, ask: false, ack: false, busy: false, result: null, pdf: null, pdfUrl: '', pdfErr: '', hist: [], histErr: '', msg: '' };
+function getShipToFilterIds() { return (MSH.filters && MSH.filters.shipto) || DEFAULT_SHIPTO_SERVICES; }   // V2's, reading the same setting
+function ooRender() { mshRender(); }           // the copied code redraws through this
+function ooPartners() { return []; }            // ship-together stays in V2
+function ooGroupTogether() { }
+async function mshCfg() {
+    if (MSH.urls.shippo && Date.now() - MSH.cfgAt < 600000) return;
+    const { data, error } = await mobSb().from('settings').select('key,value').in('key', ['proxy_urls', 'shipping_filters']);
+    if (error) throw new Error(error.message || String(error));
+    for (const row of data || []) {
+        const v = typeof row.value === 'string' ? JSON.parse(row.value) : row.value;
+        if (row.key === 'proxy_urls') MSH.urls = { shippo: (v && v.shippo) || '', etsy: (v && v.etsy) || '' };
+        if (row.key === 'shipping_filters') MSH.filters = v || null;
+    }
+    MSH.cfgAt = Date.now();
+}
+async function showShippingPhone() {
+    document.getElementById('mobShipModal').classList.add('active');
+    Object.assign(MSH, { view: 'list', cur: null, ask: false, ack: false, result: null, msg: '' });
+    if (!mobSignedIn()) { OO.err = MOB_SIGNIN_NEEDED; mshRender(); return; }
+    await mshLoad();
+}
+function closeShippingPhone() { document.getElementById('mobShipModal').classList.remove('active'); mshPdfDrop(); mobHomeCounts(true); }
+async function mshLoad() {
+    if (OO.loading) return;
+    OO.loading = true; OO.err = ''; mshRender();
+    try {
+        await mshCfg();
+        if (!MSH.urls.shippo) throw new Error('the Shippo proxy address is not in Settings (proxy_urls)');
+        const r = await fetchOrJsonp(MSH.urls.shippo, { action: 'listOpenOrders', days: String(OO_CFG.daysBack) });
+        if (!r || !r.success) { OO.err = (r && r.error) || 'No answer from the Shippo proxy'; OO.orders = []; }
+        else { OO.orders = (r.orders || []).map(o => Object.assign(o, { _num: ooNum(o), _ch: ooChannel(o) })); await ooEnrich(); OO.loadedAt = new Date(); }
+    } catch (e) { OO.err = 'Open orders could not be read: ' + (e.message || e); }
+    OO.loading = false;
+    await mshHistLoad();
+    mshRender();
+}
+async function mshHistLoad() {
+    try {
+        const since = new Date(Date.now() - 30 * 86400000).toISOString();
+        const { data, error } = await mobSb().from('shippo_transactions')
+            .select('id,shippo_created_at,order_number_raw,order_id,sku,carrier,service_name,label_cost,delivery_date,tracking_status,tracking_number,label_status,status,is_hidden')
+            .gte('shippo_created_at', since).order('shippo_created_at', { ascending: false }).limit(300);
+        if (error) throw new Error(error.message || String(error));
+        MSH.hist = (data || []).filter(t => !t.is_hidden && (t.label_status || t.status || '') !== 'VOIDED'); MSH.histErr = '';
+    } catch (e) { MSH.hist = []; MSH.histErr = String(e.message || e); }
+}
+function mshNeed() { return ooVisible().filter(o => !o._labelled).sort((a, b) => (a._shipBy || 0) - (b._shipBy || 0)); }
+function mshShipByHtml(o) {
+    const d = ooDaysLeft(o._shipBy);
+    return `<span class="${d !== null && d <= 1 ? 'mo-amber' : 'mo-muted'}">Ship by ${scanEsc(ooFmtDay(o._shipBy))}${o._shipBySrc === 'est.' ? ' (est.)' : ''}</span>`;
+}
+function mshListHtml() {
+    const need = mshNeed();
+    let h = `<div class="mo-cap">OPEN ORDERS · ${need.length} NEED${need.length === 1 ? 'S' : ''} A LABEL</div>`;
+    if (OO.loading) h += '<div class="mo-sub">Reading the open orders…</div>';
+    if (OO.err) h += `<div class="mo-err">${scanEsc(OO.err)}</div>`;
+    h += '<div class="mo-list">' + need.map(o => {
+        const a = o.toAddress || {}, lines = o.lineItems || [];
+        const what = lines.length === 1 ? `${scanEsc(lines[0].sku || '?')} x${scanEsc(lines[0].quantity || 1)}` : lines.length + ' items';
+        return `<button type="button" class="mo-card mo-tap" data-oid="${scanEsc(o.objectId)}" onclick="mshOpen(this.dataset.oid)">
+          <div class="mo-row"><div class="mo-num">${scanEsc(o._num)}</div>${mobChip(o._ch)}</div>
+          <div class="mo-muted">${scanEsc(a.name || '')} · ${scanEsc([a.city, a.state].filter(Boolean).join(', '))} · ${what}</div>
+          <div class="mo-row">${mshShipByHtml(o)}<span class="mo-link">Buy label ›</span></div></button>`;
+    }).join('') + (!OO.loading && !OO.err && !need.length ? '<div class="mo-empty">Every open order has a label.</div>' : '') + '</div>';
+    h += `<div class="mo-cap" style="margin-top:20px;">SHIPPING HISTORY · LAST 30 DAYS</div>`;
+    if (MSH.histErr) h += `<div class="mo-err">Shipping history could not be read: ${scanEsc(MSH.histErr)}</div>`;
+    h += '<div class="mo-hist">' + MSH.hist.map(t => {
+        const d = t.shippo_created_at ? new Date(t.shippo_created_at).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }) : '';
+        const st = t.delivery_date ? `<span class="mo-green">Delivered ${scanEsc(new Date(t.delivery_date).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }))}</span>` : `<span class="mo-muted">${scanEsc(t.tracking_status || 'label made')}</span>`;
+        return `<div class="mo-hrow"><div class="mo-row"><span class="mo-b">${scanEsc(d)} · ${scanEsc(t.order_number_raw || t.order_id || '—')}</span><span>${t.label_cost != null ? '$' + pf(t.label_cost).toFixed(2) : ''}</span></div>
+          <div class="mo-row"><span class="mo-muted">${scanEsc(t.sku || '—')} · ${scanEsc([t.carrier, t.service_name].filter(Boolean).join(' '))}</span>${st}</div>
+          <div class="mo-hl">${mobTrackHtml(t.tracking_number, t.carrier)}</div></div>`;
+    }).join('') + (!MSH.histErr && !MSH.hist.length ? '<div class="mo-empty">No labels in the last 30 days.</div>' : '') + '</div>';
+    return h;
+}
+function mshOpen(oid) {
+    const o = ooById(oid); if (!o) return;
+    Object.assign(MSH, { view: 'label', cur: oid, ask: false, ack: false, msg: '' });
+    mshRender();
+    if (o._pkg && !o._rates && !o._rating) ooRate(o);
+}
+function mshBack() { mshPdfDrop(); Object.assign(MSH, { view: 'list', cur: null, ask: false, ack: false, result: null, msg: '' }); mshRender(); }
+function mshBlocker(o) {   // what the phone does not do (V2 does): the order's problem, in plain words
+    if (o._labelled) return 'This order already has a label. A second label is bought in V2 (it asks you to type the order number).';
+    if (!o._addrOk) return 'Part of the address is missing — fix it in Shippo or V2.';
+    if (o._intl) return 'International — buy this one in V2 (customs).';
+    if ((o.lineItems || []).length === 0) return 'Shippo shows no items on this order.';
+    return '';
+}
+function mshPkgUse() {
+    const o = ooById(MSH.cur); if (!o) return;
+    const v = k => pf(document.getElementById('mshPkg' + k).value);
+    const p = { src: 'typed', label: 'TYPED', l: v('L'), w: v('W'), h: v('H'), wt: v('Wt'), name: '' };
+    if (!(p.l > 0 && p.w > 0 && p.h > 0 && p.wt > 0)) { MSH.msg = 'Type all four: length, width, height (in) and weight (lb).'; mshRender(); return; }
+    o._pkg = p; o._rates = null; o._rate = null; MSH.ask = false; MSH.msg = ''; mshRender(); ooRate(o);
+}
+function mshPickRate(i) { const o = ooById(MSH.cur); if (!o || !o._rates) return; const r = o._rates[i]; if (r) { o._rate = Object.assign({ why: 'chosen by you' }, r); MSH.ask = false; mshRender(); } }
+function mshLabelHtml() {
+    const o = ooById(MSH.cur); if (!o) return '<div class="mo-err">That order is no longer open.</div>';
+    const a = o.toAddress || {}, p = o._pkg, block = mshBlocker(o);
+    const miss = ['street1', 'city', 'state', 'zip', 'country'].filter(k => !a[k]);
+    let h = `<div class="mo-card"><div class="mo-b">Ship to</div>
+      <div>${scanEsc(a.name || '')} · ${scanEsc([a.street1, a.street2].filter(Boolean).join(', '))} · ${scanEsc([a.city, a.state].filter(Boolean).join(', '))} ${scanEsc(a.zip || '')}${a.country && a.country !== 'US' ? ' · ' + scanEsc(a.country) : ''}</div>
+      ${miss.length ? `<div class="mo-red mo-small">Missing: ${miss.join(', ')}</div>` : '<div class="mo-green mo-small mo-b">Address complete</div>'}</div>`;
+    h += `<div class="mo-card"><div class="mo-b">Package</div>
+      ${p ? `<div>${scanEsc(p.l)} × ${scanEsc(p.w)} × ${scanEsc(p.h)} in · ${scanEsc(p.wt)} lb${p.name ? ' · ' + scanEsc(p.name) : ''}</div><div class="mo-muted mo-small">${scanEsc(p.src === 'usual' ? 'the usual package for ' + ((o.lineItems[0] || {}).sku || 'this item') : p.src === 'typed' ? 'typed here' : p.src === 'v2' ? 'the V2 card\'s box (first time shipped — check it)' : (o._histPkg ? 'from ' + o._histPkg.n + ' label' + (o._histPkg.n === 1 ? '' : 's') + ' before' : 'history'))}</div>` : '<div class="mo-red">No box size known — type it.</div>'}
+      <details${p ? '' : ' open'}><summary class="mo-link">Change the package</summary><div class="mo-pkg">
+        <label>L <input id="mshPkgL" type="number" inputmode="decimal" step="0.25" value="${p ? scanEsc(p.l) : ''}"></label>
+        <label>W <input id="mshPkgW" type="number" inputmode="decimal" step="0.25" value="${p ? scanEsc(p.w) : ''}"></label>
+        <label>H <input id="mshPkgH" type="number" inputmode="decimal" step="0.25" value="${p ? scanEsc(p.h) : ''}"></label>
+        <label>lb <input id="mshPkgWt" type="number" inputmode="decimal" step="0.05" value="${p ? scanEsc(p.wt) : ''}"></label>
+        <button type="button" class="mo-no" onclick="mshPkgUse()">Use these and get rates</button></div></details></div>`;
+    if (block) return h + `<div class="mo-held">${scanEsc(block)}</div>`;
+    h += '<div class="mo-card"><div class="mo-b">Rates</div>';
+    if (o._rating) h += '<div class="mo-muted">Getting rates…</div>';
+    else if (o._rateErr) h += `<div class="mo-red">${scanEsc(o._rateErr)}</div>`;
+    else if (!o._rates) h += '<div class="mo-muted">' + (p ? 'No rates yet.' : 'Type the package first.') + '</div>';
+    else h += o._rates.map((r, i) => `<label class="mo-rate"><input type="radio" name="mshRate" ${o._rate && o._rate.objectId === r.objectId ? 'checked' : ''} onchange="mshPickRate(${i})">
+          <span>${scanEsc(r.provider)} ${scanEsc(r.service)}${r.estimatedDays ? ' <span class="mo-muted">· ' + scanEsc(r.estimatedDays) + ' days</span>' : ''}${o._rate && o._rate.objectId === r.objectId && o._rate.why ? ' <span class="mo-muted">· ' + scanEsc(o._rate.why) + '</span>' : ''}</span><b>${ooMoney(r.amount)}</b></label>`).join('');
+    h += '</div>';
+    if (MSH.msg) h += `<div class="mo-err">${scanEsc(MSH.msg)}</div>`;
+    if (!o._rate || o._rating) return h;
+    const store = o._ch === 'etsy' ? 'Etsy' : o._ch === 'wix' ? 'Wix' : 'the store';
+    if (!MSH.ask) return h + `<button type="button" class="mo-go" onclick="MSH.ask=true;MSH.ack=false;mshRender();">Buy ${scanEsc(o._rate.provider)} ${scanEsc(o._rate.service)} · ${ooMoney(o._rate.amount)}</button>`;
+    const needAck = !o._processed;
+    return h + `<div class="mo-ask mo-ask-buy"><div class="mo-b" id="mshAskText">Buy ${scanEsc(o._rate.provider)} ${scanEsc(o._rate.service)} for ${ooMoney(o._rate.amount)}?</div>
+      <div class="mo-muted mo-small">Tracking goes to ${store}. This is charged to Shippo.</div>
+      ${needAck ? `<label class="mo-ack"><input type="checkbox" id="mshAck" ${MSH.ack ? 'checked' : ''} onchange="MSH.ack=this.checked;mshRender();"> ${scanEsc(o._num)} is ${o._waitingSH ? 'still waiting in 📥 Orders' : 'not processed yet'} — buy the label anyway (✓ Process it after)</label>` : ''}
+      <div class="mo-btns"><button type="button" class="mo-yes" id="mshYes" ${needAck && !MSH.ack ? 'disabled' : ''} onclick="mshBuy()">${MSH.busy ? 'Buying…' : 'Yes, buy'}</button>
+      <button type="button" class="mo-no" onclick="MSH.ask=false;mshRender();">No</button></div></div>`;
+}
+async function mshBuy() {
+    const o = ooById(MSH.cur); if (!o || MSH.busy || !MSH.ask) return;
+    if (!o._processed && !MSH.ack) return;
+    if (mshBlocker(o)) return;
+    if (!requireOnline()) return;
+    MSH.busy = true; mshRender();
+    let r;
+    try { r = await ooBuy(o, ''); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+    MSH.busy = false; MSH.ask = false;
+    if (!r || !r.ok) { MSH.msg = 'Not bought: ' + ((r && r.error) || 'no answer'); mshRender(); return; }
+    MSH.result = { o, r }; MSH.view = 'done'; MSH.pdf = null; MSH.pdfErr = ''; mshPdfDrop();
+    OO.orders = OO.orders.filter(x => x !== o);
+    mshRender();
+    try {
+        const f = r.transactionId ? await fetchOrJsonp(MSH.urls.shippo, { action: 'getLabelPdf', transactionId: r.transactionId }) : null;
+        if (!f || !f.success || !f.base64) throw new Error((f && f.error) || 'the label file did not come back');
+        const bin = Uint8Array.from(atob(f.base64), c => c.charCodeAt(0));
+        MSH.pdf = new File([bin], 'label-' + String(o._num).replace(/[^A-Za-z0-9_-]/g, '') + '.pdf', { type: 'application/pdf' });
+        MSH.pdfUrl = URL.createObjectURL(MSH.pdf);
+    } catch (e) { MSH.pdfErr = String(e.message || e); }
+    await mshHistLoad();
+    mshRender();
+}
+function mshPdfDrop() { if (MSH.pdfUrl) { try { URL.revokeObjectURL(MSH.pdfUrl); } catch (e) { } } MSH.pdfUrl = ''; }
+async function mshShare() {
+    const res = MSH.result; if (!res) return;
+    if (MSH.pdf && navigator.share && (!navigator.canShare || navigator.canShare({ files: [MSH.pdf] }))) {
+        try { await navigator.share({ files: [MSH.pdf], title: 'Label ' + res.o._num }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const u = MSH.pdfUrl || res.r.labelUrl;   // no share sheet here: open the PDF
+    if (u) window.open(u, '_blank');
+}
+function mshDoneHtml() {
+    const res = MSH.result; if (!res) return '';
+    const { o, r } = res, store = o._ch === 'etsy' ? 'Etsy' : o._ch === 'wix' ? 'Wix' : 'the store';
+    return `<div class="mo-done"><div class="mo-b">${scanEsc(r.carrier)} ${scanEsc(r.service)} · ${ooMoney(r.fullCost || r.amount)}</div>
+        <div>Tracking ${mobTrackHtml(r.trackingNumber, r.carrier)} ${r.linkedToOrder ? 'sent to ' + store : '<span class="mo-red">— Shippo did not show the order shipped yet; check that ' + store + ' has the tracking</span>'}</div>
+        <div>${r.dbError ? '<span class="mo-red">NOT saved to the shipping history (' + scanEsc(r.dbError) + ') — tell Paul</span>' : 'Saved to shipping history'}</div></div>
+      <div class="mo-card mo-center">
+        ${MSH.pdfUrl ? `<iframe class="mo-label" src="${scanEsc(MSH.pdfUrl)}" title="The 4 × 6 label"></iframe>` : `<div class="mo-muted">${MSH.pdfErr ? 'The label preview could not be made (' + scanEsc(MSH.pdfErr) + ').' : 'Getting the label…'}</div>`}
+        <button type="button" class="mo-share" id="mshShareBtn" onclick="mshShare()">⬆ Share / Print</button>
+        <div class="mo-muted mo-small">Opens the iPhone share sheet. Tap <b>Labelife</b> and print on the D450.</div>
+        ${r.labelUrl ? `<a class="mo-link mo-small" href="${scanEsc(r.labelUrl)}" target="_blank" rel="noopener">Open the label PDF</a>` : ''}</div>
+      <div class="mo-muted mo-small">The order is not processed by buying a label — ✓ Process it in 📥 Orders.</div>
+      <button type="button" class="mo-no mo-wide" onclick="mshBack()">Next order</button>`;
+}
+function mshRender() {
+    const box = document.getElementById('mobShipBody'), t = document.getElementById('mobShipTitle'), back = document.getElementById('mobShipBack');
+    if (!box) return;
+    const o = MSH.cur ? ooById(MSH.cur) : (MSH.result && MSH.result.o);
+    if (t) t.textContent = MSH.view === 'list' ? '🚚 Shipping' : MSH.view === 'done' ? 'Label bought' : 'Label · ' + (o ? o._num : '');
+    if (back) back.style.display = MSH.view === 'list' ? 'none' : '';
+    box.innerHTML = MSH.view === 'done' ? mshDoneHtml() : MSH.view === 'label' ? mshLabelHtml() : mshListHtml();
+}
+/* ═══ end v4.5.17 ═══ */
+
+// After every load of the inventory (connect, refresh, sign-in), the home buttons' counts (at most once a minute).
+(function () { const f = loadFromSupabase; loadFromSupabase = async function () { const r = await f.apply(this, arguments); try { mobHomeCounts(); } catch (e) { } return r; }; })();
+
 </script>
 </body>
 </html>
