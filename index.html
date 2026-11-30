@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ================================================================================
-CCD MOBILE INVENTORY MODULE v4.5.17-Supabase
+CCD MOBILE INVENTORY MODULE v4.5.18-Supabase
 FIX-W0 2026-10-04: DEPLOY THIS FILE AS index.html (the PWA, manifest and sw.js load ./index.html).
 ================================================================================
 Pure display terminal backed by Supabase. Desktop CCD-INVENTORY-SYSTEM.html
@@ -89,6 +89,9 @@ v4.5.12 (2026-10-21, S119): an EMPTY room audit cannot be closed as a real one �
       is refused and offers Discard (no item lines); with scans, the question is on the
       page with the NOT-FOUND count first, in red; ✕ Leave (audit stays open).
       Build notes: claude\CCD-S119-Build-Notes-Mobile-v4_5_12.md
+v4.5.18 (2026-11-29, S152): A NEW PHONE CAN CONNECT AGAIN. Signed out, the database no longer lets the phone read items, so
+  Connect's test failed (with an empty message) and the address and key were never saved, so the sign-in never came. Now that failure
+  saves them and opens the sign-in box; after the sign-in, Connect runs again. Build notes: claude\CCD-S152-Build-Notes-Mobile-v4_5_18.md
 v4.5.17 (2026-11-29, S152): ORDERS AND SHIPPING ON THE PHONE (Paul RRR-10..RRR-12, spec claude\CCD-S151-Mobile-4_5_17-Spec.md).
   📥 Orders: the waiting orders with the server's preview; ✓ Process only (Yes / No in the card, ccd_order_process_v2, as V2);
   a held order is red with its reason and no button. 🚚 Shipping: the open Shippo orders, Buy a label (V2 2.10.27's Open Orders
@@ -895,7 +898,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
                 </div>
                 <div class="settings-section">
                     <div class="settings-section-title">Version</div>
-                    <div class="settings-item"><div class="settings-item-label">App Version</div><div class="settings-item-value">v4.5.17 Supabase</div><!-- FIX-W0 2026-10-04 --></div>
+                    <div class="settings-item"><div class="settings-item-label">App Version</div><div class="settings-item-value">v4.5.18 Supabase</div><!-- FIX-W0 2026-10-04 --></div>
                 </div>
             </div>
         </div>
@@ -1216,7 +1219,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
 
     <script>
         // ============================================================================
-        // CCD MOBILE v4.5.17 — SUPABASE EDITION (TOOL_VERSION below)   // FIX-W0 2026-10-04
+        // CCD MOBILE v4.5.18 — SUPABASE EDITION (TOOL_VERSION below)   // FIX-W0 2026-10-04
         // Pure display terminal. Desktop is the calculation engine.
         // Mobile reads stored values. Mobile never calculates prices.
         // ============================================================================
@@ -1239,7 +1242,7 @@ v4.5.8 (2026-10-04, FIX-W1/W8): a sale dated after today is refused,
         // Crazy Chicks is a ROOM (Paul, S103). On screen it is "Crazy Chicks" or
         // "Chicks" — never "CC" (L-5).
         // ============================================================================
-        const TOOL_VERSION = '4.5.17';   // S152 (4.5.16: S139)   // FIX-W0 2026-10-04: version bump (registered as settings.tool_versions.mobile)
+        const TOOL_VERSION = '4.5.18';   // S152 (4.5.17: S152)   // FIX-W0 2026-10-04: version bump (registered as settings.tool_versions.mobile)
         const DEVICE_LABEL = 'Mobile-v' + TOOL_VERSION;
         const ROOM = 'crazychicks';
         const ROOM_LABEL = 'Crazy Chicks';
@@ -1811,9 +1814,24 @@ async function registerToolVersion(client, toolKey, toolVersion) {
                 return true;
             } catch (err) {
                 sbConnected = false; isConnected = false;
+                // v4.5.18 (S152): signed out, the database refuses the items read (anon has no SELECT since the sign-in
+                // tightening). Keep the address + key and ask for the sign-in; Connect runs again after it.
+                let signedIn = false;
+                try { const c = sbClient; const s = c && c.auth ? (await c.auth.getSession()).data.session : null; signedIn = !!(s && s.user); } catch (e) { signedIn = false; }
+                if (!signedIn && sbClient && typeof ccdAuth !== 'undefined') {
+                    saveSbCredentials(url, key);
+                    window.__ccdMobClient = sbClient; window.__ccdMobClientKey = url + '|' + key;
+                    window.__mobConnectAfterSignIn = true;
+                    try { await ccdAuth.start(sbClient); } catch (e) { console.warn('[sign-in] start failed', e && e.message); }
+                    if (!(ccdAuth.session && ccdAuth.session.user)) { try { ccdAuth.openSignIn(false); } catch (e) { /* the 🔑 chip still works */ } }
+                    updateSyncStatus('Sign in to finish connecting', false);
+                    showToast('Address and key saved — sign in to finish connecting', 'success');
+                    return false;
+                }
+                const why = (err && (err.message || err.code || err.hint)) || 'the database refused the request';
                 updateSyncStatus('Connection failed', false);
-                logEvent('SUPABASE_ERROR', { error: err.message });
-                showToast('Connection failed: ' + err.message, 'error');
+                logEvent('SUPABASE_ERROR', { error: why });
+                showToast('Connection failed: ' + why, 'error');
                 return false;
             }
         }
@@ -5311,7 +5329,9 @@ async function mobGate() {
     if (p.ok && !p.pin) mobOpenApp(p.noConn ? 'not_connected' : 'no_pin');   // nothing to check against yet
     return r;
 }
-window.ccdAuthAfterSignIn = function () { const n = mobWho(); if (n) { try { localStorage.setItem('ccdUserName', n); } catch (e) { /* ignore */ } } mobOpenApp('signed_in'); };
+window.ccdAuthAfterSignIn = function () { const n = mobWho(); if (n) { try { localStorage.setItem('ccdUserName', n); } catch (e) { /* ignore */ } } mobOpenApp('signed_in');
+    if (window.__mobConnectAfterSignIn && typeof sbConnected !== 'undefined' && !sbConnected) { window.__mobConnectAfterSignIn = false; try { closeSettings(); } catch (e) { /* not open */ } connectSupabase(); }   // v4.5.18
+};
 function ccdOpenSettingsNow() { showSettings(); }
 /* the PIN line at the top of Settings */
 function ccdPinNotice(state) {
